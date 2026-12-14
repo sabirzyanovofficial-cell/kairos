@@ -1018,6 +1018,186 @@
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
     }
+
+    /* Single Editorial Trial Banner (Плашка 250 ₽) */
+    .trial-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .trial-banner-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .trial-banner-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 16.5px;
+      font-weight: 500;
+      line-height: 1.28;
+      color: var(--primary);
+      margin: 2px 0 0;
+    }
+
+    .trial-banner-btn {
+      appearance: none;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s ease-out, transform 0.14s ease-out;
+    }
+
+    .trial-banner-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .trial-banner-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Locked subtle styling */
+    .is-locked {
+      opacity: 0.78;
+    }
+
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* Editorial Payment Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(11, 19, 32, 0.42);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      animation: fadeOverlay 0.18s ease-out;
+    }
+
+    @media (min-width: 540px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    @keyframes fadeOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 20px calc(22px + var(--safe-bottom));
+      box-shadow: 0 20px 50px rgba(11, 19, 32, 0.16);
+      animation: sheetUp 0.22s ease-out;
+    }
+
+    @keyframes sheetUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .perk-list {
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .perk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .perk-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .price-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .price-main {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .code-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .code-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .code-input:focus {
+      border-color: var(--primary);
+    }
+
   </style>
 </head>
 <body>
@@ -1038,6 +1218,7 @@
   </header>
 
   <main class="main-wrap" id="app"></main>
+  <div id="payModalRoot"></div>
 
   <script>
     // =========================================================================
@@ -1048,14 +1229,81 @@
     // =========================================================================
     // 2. СОСТОЯНИЕ И LOCALSTORAGE + TELEGRAM WEBAPP
     // =========================================================================
+
+    // =========================================================================
+    // 1.1 НАСТРОЙКИ ПРОБНОЙ ВЕРСИИ И ОПЛАТЫ (250 ₽)
+    // =========================================================================
+    const BILLING = {
+      priceRub: 250,
+      botUsername: "get_kairos_bot",
+      // Если поднимете main.py на VPS с HTTPS, укажите адрес (например "https://api.ваш-домен.ru"),
+      // тогда оплата откроется прямо внутри окна Mini App через tg.openInvoice:
+      apiBaseUrl: "",
+      // Опционально: прямая ссылка на оплату (ЮMoney / Tribute / Robokassa), если используете внешний приём:
+      directPayUrl: "",
+      // Код активации для ручной выдачи доступа (после перевода или для проверки):
+      activationCode: "KAIROS250",
+      // Что открыто в бесплатной пробной версии:
+      freeBlocks: ["optics"], // Раздел I «Волновая оптика» (Вопросы 1–12) открыт полностью
+      freeProofs: ["young", "newton", "planck"], // 3 интерактивные установки открыты в пробной версии
+      freePracticeLimit: 5, // 5 вопросов в пробной сессии практики
+      freeExamsLimit: 1 // 1 пробный экзаменационный билет
+    };
+
     const STORE_KEY = "kairos_physics_v2";
 
     function loadStore() {
+      let base = { learned: [], weak: [], examHistory: [], isPro: false, freeExamsUsed: 0 };
       try {
         const raw = localStorage.getItem(STORE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) base = Object.assign(base, JSON.parse(raw));
       } catch (e) {}
-      return { learned: [], weak: [], examHistory: [] };
+      // Поддержка активации по ссылке ?pro=1 или #pro
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("pro") === "1" || window.location.hash === "#pro") {
+          base.isPro = true;
+        }
+      } catch (e) {}
+      return base;
+    }
+
+    function isPro() {
+      return Boolean(state.store && state.store.isPro);
+    }
+
+    function unlockPro(source = "paid") {
+      state.store.isPro = true;
+      state.payModalOpen = false;
+      state.payStatusMsg = "";
+      saveStore();
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.notificationOccurred("success"); } catch (e) {}
+      }
+      render();
+    }
+
+    function isQuestionFree(q) {
+      if (isPro()) return true;
+      return BILLING.freeBlocks.includes(q.block);
+    }
+
+    function isProofFree(proofId) {
+      if (isPro()) return true;
+      return BILLING.freeProofs.includes(proofId);
+    }
+
+    function openPaywall(reason = "") {
+      state.payReason = reason;
+      state.payStatusMsg = "";
+      state.payModalOpen = true;
+      renderModal();
+    }
+
+    function closePaywall() {
+      state.payModalOpen = false;
+      state.payStatusMsg = "";
+      renderModal();
     }
 
     function saveStore() {
@@ -1099,6 +1347,10 @@
       examPaused: false,
       examNotes: "",
       examChecks: {},
+      payModalOpen: false,
+      payReason: "",
+      payStatusMsg: "",
+      payLoading: false,
       store: loadStore()
     };
 
@@ -1170,7 +1422,8 @@
       sliders: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>',
       book: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
       listOrdered: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
-      sigma: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>'
+      sigma: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg>',
+      lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
     };
 
     function escapeHtml(str) {
@@ -1792,11 +2045,30 @@
     // =========================================================================
     // 5. ВКЛАДКА 1: ТЕМЫ (36 ВОПРОСОВ В 4 БЛОКАХ + ПОИСК)
     // =========================================================================
+
+    function renderSingleTrialBanner() {
+      if (isPro()) return "";
+      return `
+        <div class="trial-banner" id="singleTrialBanner">
+          <div class="trial-banner-info">
+            <span class="eyebrow" style="margin-bottom:2px;">Пробная версия · Открыт раздел I</span>
+            <div class="trial-banner-title">Полный доступ ко всем 36 вопросам и 12 установкам</div>
+          </div>
+          <button class="trial-banner-btn" id="btnOpenPaywall">250 ₽</button>
+        </div>
+      `;
+    }
+
     function renderTopicsTab() {
       // Level 3: Question Detail
       if (state.selectedQuestionId !== null) {
         const q = DATA.questions.find(item => item.id === state.selectedQuestionId);
         if (!q) { state.selectedQuestionId = null; return renderTopicsTab(); }
+        if (!isQuestionFree(q)) {
+          state.selectedQuestionId = null;
+          openPaywall(`Вопрос В${q.id} («${q.title}») входит в полную версию курса.`);
+          return renderTopicsTab();
+        }
         const block = getBlockById(q.block);
         const isDone = state.store.learned.includes(q.id);
         const idxInBlock = DATA.questions.filter(x => x.block === q.block).findIndex(x => x.id === q.id);
@@ -1882,9 +2154,10 @@
           <div class="stack">
             ${list.map(q => {
               const done = state.store.learned.includes(q.id);
+              const free = isQuestionFree(q);
               const hasProof = q.formulas.some(f => f.proofId);
               return `
-                <div class="q-row" data-open-q="${q.id}">
+                <div class="q-row ${free ? '' : 'is-locked'}" data-open-q="${q.id}">
                   <div class="q-num">В${q.id}</div>
                   <div class="q-body">
                     <div class="q-title">${escapeHtml(q.title)}</div>
@@ -1893,7 +2166,9 @@
                       ${hasProof ? `<span class="tag tag-dark">Есть вывод</span>` : ""}
                     </div>
                   </div>
-                  <div class="q-check ${done ? 'done' : ''}">${ICONS.check}</div>
+                  ${free
+                    ? `<div class="q-check ${done ? 'done' : ''}">${ICONS.check}</div>`
+                    : `<div class="lock-badge" title="В полной версии">${ICONS.lock}</div>`}
                 </div>
               `;
             }).join("")}
@@ -1916,8 +2191,9 @@
             <div class="stack">
               ${matches.map(q => {
                 const done = state.store.learned.includes(q.id);
+                const free = isQuestionFree(q);
                 return `
-                  <div class="q-row" data-open-q="${q.id}">
+                  <div class="q-row ${free ? '' : 'is-locked'}" data-open-q="${q.id}">
                     <div class="q-num">В${q.id}</div>
                     <div class="q-body">
                       <div class="q-title">${escapeHtml(q.title)}</div>
@@ -1926,7 +2202,9 @@
                         ${q.tags.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join("")}
                       </div>
                     </div>
-                    <div class="q-check ${done ? 'done' : ''}">${ICONS.check}</div>
+                    ${free
+                      ? `<div class="q-check ${done ? 'done' : ''}">${ICONS.check}</div>`
+                      : `<div class="lock-badge" title="В полной версии">${ICONS.lock}</div>`}
                   </div>
                 `;
               }).join("")}
@@ -1942,7 +2220,7 @@
 
         <div class="search-box">
           <span class="search-icon">${ICONS.search}</span>
-          <input class="search-input" id="topicSearch" type="text" placeholder="Поиск по номеру, формуле или теме (например, Комптон)..." value="${escapeHtml(state.searchQuery)}" />
+          <input class="search-input" id="topicSearch" type="text" placeholder="Поиск по номеру, теме или формуле..." value="${escapeHtml(state.searchQuery)}" />
           ${state.searchQuery ? `<button class="search-clear" id="clearSearch">${ICONS.close}</button>` : ""}
         </div>
 
@@ -1966,8 +2244,10 @@
                     <div class="progress-fill" style="width:${pct}%;"></div>
                   </div>
                   <div class="block-meta">
-                    <span>Изучено ${done} из ${qs.length}</span>
-                    <span style="display:inline-flex; align-items:center; gap:3px; color:var(--primary); font-weight:500;">Открыть ${ICONS.chevronRight}</span>
+                    <span>${isPro() || BILLING.freeBlocks.includes(b.id) ? `Изучено ${done} из ${qs.length}` : `Программа раздела (${qs.length} вопр.)`}</span>
+                    <span style="display:inline-flex; align-items:center; gap:4px; color:var(--primary); font-weight:500;">
+                      ${isPro() || BILLING.freeBlocks.includes(b.id) ? `Открыть ${ICONS.chevronRight}` : `${ICONS.lock} Просмотр списка`}
+                    </span>
                   </div>
                 </div>
               `;
@@ -1984,6 +2264,11 @@
       if (state.selectedProofId !== null) {
         const pr = DATA.proofs.find(x => x.id === state.selectedProofId);
         if (!pr) { state.selectedProofId = null; return renderProofsTab(); }
+        if (!isProofFree(pr.id)) {
+          state.selectedProofId = null;
+          openPaywall(`Интерактивный вывод «${pr.title}» доступен в полной версии.`);
+          return renderProofsTab();
+        }
         const block = getBlockById(pr.block);
         const symIdx = Math.min(state.selectedSymIdx, pr.symbols.length - 1);
         const activeSym = pr.symbols[symIdx];
@@ -2075,11 +2360,12 @@
         <div class="stack">
           ${filtered.map(pr => {
             const b = getBlockById(pr.block);
+            const free = isProofFree(pr.id);
             return `
-              <div class="card card-clickable" data-open-proof="${pr.id}" style="margin-bottom:0;">
+              <div class="card card-clickable ${free ? '' : 'is-locked'}" data-open-proof="${pr.id}" style="margin-bottom:0;">
                 <div class="row-between" style="margin-bottom:6px;">
                   <span class="eyebrow" style="margin:0;">Раздел ${b.num} · Вопрос ${pr.questionId}</span>
-                  <span class="tag tag-dark">Интерактив</span>
+                  ${free ? `<span class="tag tag-dark">Интерактив</span>` : `<span class="lock-badge">${ICONS.lock}</span>`}
                 </div>
                 <h2 style="font-size:18px;">${renderRichText(pr.title)}</h2>
                 <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">${renderRichText(pr.subtitle)}</p>
@@ -2106,6 +2392,16 @@
     }
 
     function startPractice(mode) {
+      if (!isPro()) {
+        if (mode === "order") {
+          openPaywall("Тренажёр сборки доказательств «Порядок выводов» открывается в полной версии.");
+          return;
+        }
+        if (state.practiceBlock !== "all" && !BILLING.freeBlocks.includes(state.practiceBlock)) {
+          openPaywall("Тренировка по разделам II–IV и «Слабым местам» доступна в полной версии.");
+          return;
+        }
+      }
       state.practiceMode = mode;
       state.practiceIdx = 0;
       state.practiceAnswered = false;
@@ -2123,7 +2419,12 @@
         } else if (state.practiceBlock !== "all") {
           filtered = pool.filter(item => item.block === state.practiceBlock);
         }
-        state.practiceQueue = shuffle(filtered).slice(0, 10);
+        if (!isPro()) {
+          filtered = filtered.filter(item => BILLING.freeBlocks.includes(item.block));
+          state.practiceQueue = shuffle(filtered).slice(0, BILLING.freePracticeLimit);
+        } else {
+          state.practiceQueue = shuffle(filtered).slice(0, 10);
+        }
       } else if (mode === "order") {
         let pool = DATA.proofs;
         if (state.practiceBlock === "weak") {
@@ -2308,10 +2609,10 @@
             <p style="margin:0; font-size:13.5px; color:var(--muted);">Физический смысл законов, чтение ВАХ и кривых излучения, условия опытов и качественные вопросы.</p>
           </div>
 
-          <div class="card card-clickable" data-start-practice="order" style="margin-bottom:0;">
+          <div class="card card-clickable ${isPro() ? '' : 'is-locked'}" data-start-practice="order" style="margin-bottom:0;">
             <div class="row-between" style="margin-bottom:6px;">
               <span style="display:inline-flex; align-items:center; gap:8px; color:var(--primary); font-weight:600;">${ICONS.listOrdered} Порядок выводов</span>
-              <span class="tag">5 выводов</span>
+              ${isPro() ? `<span class="tag">5 выводов</span>` : `<span class="lock-badge">${ICONS.lock}</span>`}
             </div>
             <p style="margin:0; font-size:13.5px; color:var(--muted);">Сборка доказательств из перемешанных шагов — тренирует логику переходов без зубрёжки.</p>
           </div>
@@ -2336,9 +2637,17 @@
     }
 
     function drawExamTicket() {
+      if (!isPro() && (state.store.freeExamsUsed || 0) >= BILLING.freeExamsLimit) {
+        openPaywall("Пробный экзаменационный билет уже использован. Полный доступ открывает безлимитные билеты по всем 36 вопросам.");
+        return;
+      }
       stopExamTimer();
       let ticket = [];
-      if (state.examFormat === "classic") {
+      if (!isPro()) {
+        ticket = shuffle(DATA.questions.filter(q => BILLING.freeBlocks.includes(q.block))).slice(0, 3);
+        state.store.freeExamsUsed = (state.store.freeExamsUsed || 0) + 1;
+        saveStore();
+      } else if (state.examFormat === "classic") {
         // 1 Optics + 1 Quanta/Atom + 1 Nuclear
         const opt = shuffle(DATA.questions.filter(q => q.block === "optics"))[0];
         const mid = shuffle(DATA.questions.filter(q => q.block === "quanta" || q.block === "atom"))[0];
@@ -2519,6 +2828,190 @@
       `;
     }
 
+
+    // =========================================================================
+    // 8.5 МОДАЛЬНОЕ ОКНО ОПЛАТЫ ПОЛНОГО ДОСТУПА (250 ₽)
+    // =========================================================================
+    function renderModal() {
+      const root = document.getElementById("payModalRoot");
+      if (!root) return;
+      if (!state.payModalOpen || isPro()) {
+        root.innerHTML = "";
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="modal-backdrop" id="payBackdrop">
+          <div class="modal-sheet" role="dialog" aria-modal="true">
+            <div class="row-between" style="margin-bottom:6px;">
+              <span class="eyebrow" style="margin:0;">Полная версия KAIROS</span>
+              <button class="btn-ghost" id="btnClosePayModal" style="height:32px; padding:0 8px; border:none;">${ICONS.close}</button>
+            </div>
+            <h2 style="font-size:22px; margin-bottom:4px;">Весь курс без ограничений</h2>
+            ${state.payReason
+              ? `<p style="margin:0 0 10px; font-size:13px; color:var(--muted);">${escapeHtml(state.payReason)}</p>`
+              : `<p style="margin:0 0 10px; font-size:13px; color:var(--muted);">Единоразовый платёж — полный доступ открывается навсегда без подписок и списаний.</p>`}
+
+            <ul class="perk-list">
+              <li class="perk-item">
+                <span class="perk-dot">${ICONS.check}</span>
+                <span>Все <b>36 экзаменационных вопросов</b> по оптике, квантовой и ядерной физике</span>
+              </li>
+              <li class="perk-item">
+                <span class="perk-dot">${ICONS.check}</span>
+                <span>Все <b>12 пошаговых выводов</b> с живыми интерактивными SVG-установками</span>
+              </li>
+              <li class="perk-item">
+                <span class="perk-dot">${ICONS.check}</span>
+                <span>Полная <b>Практика</b> (48 заданий, сборка выводов и работа над слабыми местами)</span>
+              </li>
+              <li class="perk-item">
+                <span class="perk-dot">${ICONS.check}</span>
+                <span>Безлимитный <b>Экзамен</b> с генератором билетов и таймером</span>
+              </li>
+            </ul>
+
+            <div class="price-box">
+              <div>
+                <div style="font-size:13px; font-weight:600; color:var(--primary);">Полный доступ навсегда</div>
+                <div style="font-size:11.5px; color:var(--muted);">Оплата через Telegram</div>
+              </div>
+              <div class="price-main">${BILLING.priceRub} ₽</div>
+            </div>
+
+            <button class="btn btn-primary" id="btnStartCheckout" ${state.payLoading ? "disabled" : ""}>
+              ${state.payLoading ? "Подготовка счёта..." : `Оплатить ${BILLING.priceRub} ₽`}
+            </button>
+
+            ${state.payStatusMsg ? `
+              <div class="explain-box" style="margin-top:10px; font-size:12.5px;">${escapeHtml(state.payStatusMsg)}</div>
+            ` : ""}
+
+            <details style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+              <summary style="font-size:12.5px; color:var(--muted);">Уже оплатили или есть код доступа? <span>${ICONS.chevronRight}</span></summary>
+              <div class="code-row">
+                <input class="code-input" id="unlockCodeInput" type="text" placeholder="Введите код активации..." />
+                <button class="btn-inline" id="btnApplyCode" style="padding:0 14px;">Активировать</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      `;
+
+      const backdrop = document.getElementById("payBackdrop");
+      if (backdrop) {
+        backdrop.onclick = e => {
+          if (e.target === backdrop) closePaywall();
+        };
+      }
+      const closeBtn = document.getElementById("btnClosePayModal");
+      if (closeBtn) closeBtn.onclick = () => closePaywall();
+
+      const checkoutBtn = document.getElementById("btnStartCheckout");
+      if (checkoutBtn) checkoutBtn.onclick = () => initiateCheckout();
+
+      const applyCodeBtn = document.getElementById("btnApplyCode");
+      if (applyCodeBtn) {
+        applyCodeBtn.onclick = () => {
+          const inp = document.getElementById("unlockCodeInput");
+          const val = (inp ? inp.value : "").trim().toUpperCase();
+          if (val && val === BILLING.activationCode.toUpperCase()) {
+            unlockPro("code");
+          } else {
+            state.payStatusMsg = "Неверный код активации. Проверьте символы и попробуйте снова.";
+            renderModal();
+          }
+        };
+      }
+    }
+
+    async function initiateCheckout() {
+      const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+
+      // Вариант 1: Серверный инвойс через main.py (tg.openInvoice прямо внутри Mini App)
+      if (BILLING.apiBaseUrl) {
+        state.payLoading = true;
+        state.payStatusMsg = "";
+        renderModal();
+        try {
+          const resp = await fetch(`${BILLING.apiBaseUrl.replace(/\/$/, "")}/api/create-invoice`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_id: userId,
+              init_data: tg ? tg.initData : ""
+            })
+          });
+          const data = await resp.json();
+          state.payLoading = false;
+          if (data.already_pro) {
+            unlockPro("server");
+            return;
+          }
+          if (data.invoice_url && tg && typeof tg.openInvoice === "function") {
+            tg.openInvoice(data.invoice_url, status => {
+              if (status === "paid") {
+                unlockPro("telegram_invoice");
+              } else if (status === "failed") {
+                state.payStatusMsg = "Оплата не прошла. Попробуйте ещё раз.";
+                renderModal();
+              } else {
+                renderModal();
+              }
+            });
+            return;
+          }
+          if (data.pay_url) {
+            if (tg) tg.openLink(data.pay_url);
+            else window.open(data.pay_url, "_blank");
+            state.payStatusMsg = "После оплаты нажмите «Проверить статус» или перезапустите приложение.";
+            renderModal();
+            return;
+          }
+          state.payStatusMsg = data.error || "Не удалось сформировать счёт. Попробуйте перейти в чат с ботом.";
+          renderModal();
+          return;
+        } catch (err) {
+          state.payLoading = false;
+          state.payStatusMsg = "Сервер оплаты временно недоступен. Попробуйте оплатить через чат с ботом.";
+          renderModal();
+          return;
+        }
+      }
+
+      // Вариант 2: Прямая платёжная ссылка (ЮMoney / Tribute / CloudTips / Robokassa)
+      if (BILLING.directPayUrl) {
+        if (tg) tg.openLink(BILLING.directPayUrl);
+        else window.open(BILLING.directPayUrl, "_blank");
+        state.payStatusMsg = "После оплаты введите полученный код активации ниже.";
+        renderModal();
+        return;
+      }
+
+      // Вариант 3: Переход в чат бота с параметром ?start=buy_pro для мгновенного выставления счёта в Telegram
+      const botLink = `https://t.me/${BILLING.botUsername}?start=buy_pro`;
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(botLink);
+        state.payStatusMsg = "Счёт отправлен в чат с ботом. После оплаты вернитесь сюда — доступ откроется автоматически.";
+        renderModal();
+      } else {
+        window.open(botLink, "_blank");
+      }
+    }
+
+    async function syncProStatusFromServer() {
+      if (!BILLING.apiBaseUrl || isPro()) return;
+      const userId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user.id : null;
+      if (!userId) return;
+      try {
+        const resp = await fetch(`${BILLING.apiBaseUrl.replace(/\/$/, "")}/api/status?user_id=${encodeURIComponent(userId)}`);
+        const data = await resp.json();
+        if (data && data.is_pro) {
+          unlockPro("server_sync");
+        }
+      } catch (e) {}
+    }
+
     // =========================================================================
     // 9. ГЛАВНЫЙ РЕНДЕР И ОБРАБОТЧИКИ СОБЫТИЙ
     // =========================================================================
@@ -2530,13 +3023,17 @@
       else if (state.tab === "practice") html = renderPracticeTab();
       else if (state.tab === "exam") html = renderExamTab();
 
-      app.innerHTML = html;
+      app.innerHTML = renderSingleTrialBanner() + html;
       updateGlobalProgress();
       syncTelegramBackButton();
       bindEvents();
+      renderModal();
     }
 
     function bindEvents() {
+      const btnOpenPaywall = document.getElementById("btnOpenPaywall");
+      if (btnOpenPaywall) btnOpenPaywall.onclick = () => openPaywall();
+
       // Topics events
       const searchEl = document.getElementById("topicSearch");
       if (searchEl) {
@@ -2823,6 +3320,7 @@
     // Wait briefly for deferred KaTeX script, then render
     window.addEventListener("DOMContentLoaded", () => {
       render();
+      syncProStatusFromServer();
       // Re-render once KaTeX finishes loading if it was still fetching
       const checkKatex = setInterval(() => {
         if (window.katex) {
